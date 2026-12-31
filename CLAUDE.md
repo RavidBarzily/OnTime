@@ -9,6 +9,8 @@ Read FRAMING.md for the purpose and scope.
 - Never hide a failed call to the data source. Show it and record it.
 - Never show a guessed arrival time or reliability. Say the data is missing.
 - Never name another transit app or its company in any file or commit message.
+- Never add a signature or attribution line, such as "Generated with Claude Code"
+  or "Co-Authored-By", to a commit message or a pull request description.
 
 ## Process
 - Before changing files, show a plan that lists each file and what will

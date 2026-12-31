@@ -1,0 +1,10 @@
+base_address = "https://api.ginzburg.io/il_transport"
+interval_seconds = 60
+timeout_seconds = 10
+retry_delay_seconds = 5
+# The most requests in any 60 seconds, retries included.
+request_limit = 30
+# A longer time without a good answer is reported as a gap.
+gap_minutes = 3
+database_path = "data/ontime.db"
+log_path = "data/collector.log"
