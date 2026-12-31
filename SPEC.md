@@ -102,6 +102,15 @@ Keep these responsibilities in separate files, within the limits in CLAUDE.md:
   format check. Invalid JSON is retried; it is not a failed format check. Skip a
   retry if it would bring the last 60 seconds, plus the next round's calls, above 30
   requests. A round of 12 stops is then at most 18 requests.
+- Do not follow redirects. Save a redirect as an HTTP error, so that the key cannot
+  reach another host.
+- A key that the HTTP library refuses, for example one with a line break, makes every
+  call a connection error. A key of only spaces counts as empty.
+- Keep the request limit across a restart: count the saved calls of the last 60 seconds,
+  and wait before a round until it fits. Calls sent but not saved before a kill cannot
+  be counted.
+- Do not start with more stops than the request limit. Log the reason and exit with an
+  error code.
 - Use Python's standard library for HTTP and SQLite.
 
 ### Data
@@ -129,6 +138,13 @@ Two kinds of record:
 - Let the status command read while the collector writes.
 - Save every sample, even if the prediction did not change. Delete nothing
   automatically.
+- If saving a call fails, for example because the disk is full, log the step, the stop and
+  the reason, and run the next round as usual. This is the one case where a call has only
+  a log line and not the record that criterion 5 asks for.
+
+### Status
+- When a stop's first good answer comes more than 3 minutes after its first call, the time
+  between them is a closed gap.
 
 ### Files and running
 - The database is `data/ontime.db` and the log is `data/collector.log`.
@@ -139,6 +155,13 @@ Two kinds of record:
   starting a second copy. This brings the collector back even when Windows does
   not count its end as a failure.
 - Document the task's setup steps, so that it can be recreated.
+- The lock that allows only one collector is on `data/collector.lock`.
+- Log an unexpected error with its traceback, without the key, and exit with an error
+  code. The scheduled task then starts the collector again.
+- Log times are local times with the UTC offset.
+- A broken `settings.toml` cannot be logged, because it holds the log path. It shows as an
+  error code in Task Scheduler and as an error from the status command. A broken
+  `stops.toml` is logged.
 
 ## 4. Validation
 
@@ -160,6 +183,10 @@ Any other saved value may be missing: `response_time`, and an arrival's trip
 reference, service date, line name, operator, vehicle number and first-stop
 departure. It is then saved as missing and does not fail the answer. A field counts
 as missing when it is null or absent. An empty line name also counts as missing.
+
+A value that is present must have the type in `/openapi.json`, or the answer fails the
+format check. The route id is an integer, `route.agency` is an object, and every other
+saved value is text.
 
 ### Automated tests
 - Write them from part 2, not from the code.

@@ -123,6 +123,45 @@ When approving the test plan, you added that the tests must pass on Windows and 
 Linux, because CI runs them on GitHub Actions, and that the status tests must not
 depend on the computer's time zone.
 
+### Added when approving the build plan
+On 31 December 2026, before the build, two more questions were asked about behavior that
+SPEC.md did not define.
+
+**1. Saving to the database fails while the collector runs, for example because the disk
+is full or the file is locked. What should the collector do?**
+Options: log and continue with the next round, or log and exit so that Task Scheduler
+starts it again.
+
+**Answer:** Log and continue.
+
+**2. An optional value has the wrong type, for example an object or a number where the trip
+reference, line name or operator should be text. What should happen to the answer?**
+Options: fail the answer and keep its raw text, or save the value as text.
+
+**Answer:** Fail the answer.
+
+You also accepted these suggestions from the plan:
+
+1. Redirects are never followed. A redirect is saved as an HTTP error.
+2. A key that the HTTP library refuses is saved as a connection error. A key of only spaces
+   counts as empty.
+3. The request limit survives a restart, by counting the saved calls of the last 60
+   seconds. A round that does not fit waits.
+4. The collector does not start with more stops than the request limit.
+5. An unexpected error is logged with its traceback, without the key, and the collector
+   exits with an error code.
+6. A closed gap before a stop's first good answer counts from its first call.
+7. Log times are local times with the UTC offset.
+8. A broken `settings.toml` cannot be logged. It shows as an error code in Task Scheduler
+   and as an error from the status command. A broken `stops.toml` is logged.
+
+You asked for the schema to be read again before the answer check was written. It agrees:
+the trip reference, service date and three times are text or null, the vehicle number,
+line name and operator are text, `response_time` is text, and the route id and stop code
+are integers.
+
+SPEC.md was changed to match, without changing its criteria.
+
 ## Assumptions
 You did not say these. Correct any that are wrong before the build.
 
