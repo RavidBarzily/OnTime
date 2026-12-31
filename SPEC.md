@@ -33,8 +33,8 @@ and hosting on another machine.
    outcome.
 6. A good answer with N arrivals saves N predictions linked to its call. With zero
    arrivals it is saved as good, with no predictions.
-7. A planned time is saved when present and saved as missing when null. It is never
-   filled in from another value.
+7. A planned time is saved when present and saved as missing when null or absent. It
+   is never filled in from another value.
 8. A timeout, a connection error, an HTTP error, invalid JSON and a failed format
    check are each saved as a failure with a distinct reason.
 9. If any arrival in an answer is malformed, the call is a failure, none of its
@@ -52,8 +52,10 @@ and hosting on another machine.
 14. The collector writes its log to `data/collector.log`. Each failure line names
     the step that failed, the stop when there is one, and the reason.
 15. One status command prints, for each stop, the time of the last good answer, the
-    number of failures in the last 24 hours, and the gaps in the last 24 hours. A
-    gap still open now is included.
+    number of failures in the last 24 hours, and the gaps in the last 24 hours. Every
+    failed call counts, including a failed retry. A gap is more than 3 minutes
+    without a good answer. For a stop with no good answer yet, it starts at the
+    stop's first call. A gap still open now is included.
 16. The status command always prints the full path of the log file, even when the
     database is missing or cannot be read. In that case it also says so.
 17. A stop with no good answer yet is shown as having none, not as an error or a
@@ -97,8 +99,9 @@ Keep these responsibilities in separate files, within the limits in CLAUDE.md:
   17038 (train), 20711 (light rail).
 - Run the 12 calls of a round in parallel, each with a 10 second timeout.
 - Retry a failed call once, after 5 seconds. Do not retry HTTP 429 or a failed
-  format check. A round is then at most 24 requests. Skip a retry if it would bring
-  the last 60 seconds, plus the next round's calls, above 30 requests.
+  format check. Invalid JSON is retried; it is not a failed format check. Skip a
+  retry if it would bring the last 60 seconds, plus the next round's calls, above 30
+  requests. A round of 12 stops is then at most 18 requests.
 - Use Python's standard library for HTTP and SQLite.
 
 ### Data
@@ -146,15 +149,17 @@ may be null. If they disagree, stop and ask.
 ### Checking an answer
 An answer is good only when all of these hold:
 
-- It is valid JSON with `response_time`, `stop_info` and `incoming_routes`.
+- It is valid JSON with `stop_info` and `incoming_routes`.
 - `stop_info.code` equals the stop that was asked for.
 - `incoming_routes` is a list. It may be empty.
-- Every arrival has a trip reference, a service date, a route id, and a predicted
-  time that is a valid time with a UTC offset.
-- The planned time is null or a valid time with a UTC offset.
+- Every arrival has a route id.
+- The predicted time and the planned time are each missing, or a valid time with a
+  UTC offset.
 
-A missing line name, operator, vehicle number or first-stop departure is saved as
-missing and does not fail the answer. An empty line name counts as missing.
+Any other saved value may be missing: `response_time`, and an arrival's trip
+reference, service date, line name, operator, vehicle number and first-stop
+departure. It is then saved as missing and does not fail the answer. A field counts
+as missing when it is null or absent. An empty line name also counts as missing.
 
 ### Automated tests
 - Write them from part 2, not from the code.
@@ -224,8 +229,8 @@ missing and does not fail the answer. An empty line name counts as missing.
 
 ### Limits
 - **The request limit is shared.** The live app will use the same source from the
-  same computer. A round normally uses 12 of the 30 requests a minute, or 24 when
-  every call is retried.
+  same computer. A round normally uses 12 of the 30 requests a minute, or 18 when
+  every call fails, because the skip rule then allows 6 retries.
 - **The file grows fast.** The upper guess is about 450,000 predictions a day, if
   all stops are as busy as the sample around the clock.
 - **A format change at the source fails every answer.** The raw text is kept so that

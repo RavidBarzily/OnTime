@@ -77,6 +77,52 @@ that `99999` is saved as received but treated as a placeholder.
 A retry is skipped if it would bring the last 60 seconds, plus the next round's
 calls, above 30 requests. This adds to assumption 2.
 
+### Added before writing the tests
+On 31 December 2026 `/openapi.json` was compared with SPEC.md, part 4. It allows null
+or absent values in fields that SPEC.md required. SPEC.md also disagreed with itself
+about retries. These six questions settled it, and SPEC.md was changed to match.
+
+**1. An arrival's trip reference, service date or predicted time may be null or
+absent. What should happen to the answer?**
+Options: save the field as missing, fail the whole answer, or skip only that arrival.
+
+**Answer:** Save it as missing. A predicted time that is present but invalid still
+fails the answer. An absent planned time is also saved as missing.
+
+**2. `response_time` may be absent. What should happen to the answer?**
+Options: save it as missing, or fail the answer.
+
+**Answer:** Save it as missing.
+
+**3. From when should the gap of a stop with no good answer yet be counted?**
+Options: from its first call, from 24 hours ago, or show no gap.
+
+**Answer:** From its first call.
+
+**4. How many failures is a failed call whose retry also fails?**
+Options: two, or one.
+
+**Answer:** Two. Every failed call record counts.
+
+**5. How many retries are allowed when all 12 stops fail in one round?** The skip rule
+allows 6, but SPEC.md also said that a round can use 24 requests.
+Options: at most 6 retries, or all 12.
+
+**Answer:** At most 6, so that round uses 18 requests.
+
+**6. Should a call that returned invalid JSON be retried?** SPEC.md listed valid JSON
+under the format check, which is not retried, but also listed it as its own failure.
+Options: retry it, or do not retry it.
+
+**Answer:** Retry it.
+
+The answers to 1 and 2 replace the required fields in assumption 11. The answers to 5
+and 6 add to assumption 2.
+
+When approving the test plan, you added that the tests must pass on Windows and on
+Linux, because CI runs them on GitHub Actions, and that the status tests must not
+depend on the computer's time zone.
+
 ## Assumptions
 You did not say these. Correct any that are wrong before the build.
 
