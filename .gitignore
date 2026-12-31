@@ -1,3 +1,6 @@
+# The collector's database, lock and log
+data/
+
 # Byte-compiled / optimized / DLL files
 __pycache__/
 *.py[codz]

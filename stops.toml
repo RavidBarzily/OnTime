@@ -1,0 +1,15 @@
+# Restart the collector after a change.
+stops = [
+    12006,
+    11009,
+    13197,
+    13196,
+    12017,
+    11008,
+    11001,
+    10030,
+    31078,
+    33512,
+    17038, # train
+    20711, # light rail
+]
